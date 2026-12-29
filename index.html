@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>alien-dllm — Decentralized WASM v128 SIMD + Native DiLoCo Training Swarm</title>
+  <meta name="description" content="100% Pure-Alien zero-import WebAssembly (v128 SIMD) decentralized Diffusion LLM (MDLM / BD3-LM / Causal) training with NorMuon, CWD, QK-Norm, Logit Softcap, O(P) Coordinator RAM, and 3.5556x Q8_0+EF21 wire compression." />
+  <style>
+    :root {
+      --bg: #060910;
+      --bg-card: rgba(14, 20, 32, 0.90);
+      --bg-elev: rgba(20, 29, 46, 0.92);
+      --bg-input: #090e18;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.36);
+      --text: #eef3fb;
+      --muted: #93a5c2;
+      --soft: #667894;
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.13);
+      --green: #34d399;
+      --green-dim: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.14);
+      --purple: #a78bfa;
+      --purple-dim: rgba(167, 139, 250, 0.14);
+      --rose: #fb7185;
+      --rose-dim: rgba(251, 113, 133, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --radius: 13px;
+      --radius-sm: 8px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(1100px 520px at 12% -8%, rgba(56, 189, 248, 0.14), transparent 62%),
+        radial-gradient(900px 460px at 88% -6%, rgba(52, 211, 153, 0.11), transparent 60%),
+        radial-gradient(800px 420px at 50% 102%, rgba(167, 139, 250, 0.07), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 22px 20px 52px;
+    }
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 5px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+      font-weight: 760;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 650;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid var(--border-hi);
+    }
+    .hero p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 760px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: flex-end;
+      max-width: 480px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--green-dim); color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .badge.cyan { background: var(--cyan-dim); color: var(--cyan); border-color: rgba(56, 189, 248, 0.35); }
+    .badge.purple { background: var(--purple-dim); color: var(--purple); border-color: rgba(167, 139, 250, 0.35); }
+    .badge.amber { background: var(--amber-dim); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+
+    .status-bar {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      margin-right: 8px;
+      box-shadow: 0 0 8px var(--amber);
+    }
+    .status-dot.ready { background: var(--green); box-shadow: 0 0 9px var(--green); }
+    .status-dot.busy { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .status-dot.err { background: var(--rose); box-shadow: 0 0 9px var(--rose); }
+
+    .kpi-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+    }
+    .kpi .k-label {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi .k-val {
+      font-family: var(--mono);
+      font-size: 1.48rem;
+      font-weight: 760;
+      margin-top: 3px;
+    }
+    .kpi .k-sub {
+      font-size: 0.78rem;
+      color: var(--soft);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+    .kpi.cyan .k-val { color: var(--cyan); }
+    .kpi.green .k-val { color: var(--green); }
+    .kpi.amber .k-val { color: var(--amber); }
+    .kpi.purple .k-val { color: var(--purple); }
+    .kpi.rose .k-val { color: var(--rose); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 11px;
+      align-items: end;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      outline: none;
+    }
+    select:focus, input:focus {
+      border-color: var(--cyan);
+    }
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: var(--text);
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(148, 163, 184, 0.07);
+      border: 1px solid var(--border);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-left: auto;
+    }
+    button.btn {
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      font-weight: 680;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    button.btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.btn.primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(52, 211, 153, 0.22));
+      border-color: rgba(56, 189, 248, 0.50);
+      color: #fff;
+    }
+    button.btn.chaos {
+      background: var(--rose-dim);
+      border-color: rgba(251, 113, 133, 0.48);
+      color: var(--rose);
+    }
+    button.btn.amber {
+      background: var(--amber-dim);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--amber);
+    }
+
+    .seg-pills {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-pill {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-pill.active {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      font-weight: 680;
+    }
+
+    .coord-conn-bar {
+      display: none;
+      grid-template-columns: 1.55fr 0.72fr 0.95fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 11px;
+      padding: 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px dashed rgba(56, 189, 248, 0.30);
+    }
+    .coord-conn-bar.visible { display: grid; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 980px) {
+      .two-col { grid-template-columns: 1fr; }
+      .coord-conn-bar.visible { grid-template-columns: 1fr; }
+    }
+
+    canvas#lossCanvas {
+      width: 100%;
+      height: 260px;
+      display: block;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .node-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 9px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.06);
+    }
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .legend-dot.local { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .legend-dot.peer { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+    .legend-dot.native { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+
+    .node-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .node-tile {
+      background: #080d16;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 9px;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      transition: border-color 0.15s ease;
+    }
+    .node-tile.train { border-color: rgba(56, 189, 248, 0.52); }
+    .node-tile.push { border-color: rgba(52, 211, 153, 0.55); }
+    .node-tile.ok { border-color: rgba(52, 211, 153, 0.42); }
+    .node-tile.peer {
+      border-color: rgba(167, 139, 250, 0.55);
+      background: rgba(167, 139, 250, 0.06);
+    }
+    .node-tile.native { border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.05); }
+    .node-tile.killed {
+      border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(251, 113, 133, 0.07);
+      opacity: 0.78;
+    }
+    .nt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .nt-id {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nt-kind {
+      font-size: 0.61rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .node-tile.peer .nt-kind { background: var(--purple-dim); color: var(--purple); }
+    .node-tile.native .nt-kind { background: var(--amber-dim); color: var(--amber); }
+    .node-tile.killed .nt-kind { background: var(--rose-dim); color: var(--rose); }
+    .nt-meta {
+      color: var(--muted);
+      font-size: 0.66rem;
+      line-height: 1.35;
+    }
+    .nt-state {
+      margin-top: 4px;
+      font-size: 0.66rem;
+      font-weight: 680;
+      color: var(--green);
+    }
+    .node-tile.peer .nt-state { color: var(--purple); }
+    .node-tile.native .nt-state { color: var(--amber); }
+    .node-tile.killed .nt-state { color: var(--rose); }
+
+    /* Parallel [MASK] Unmasking Visualizer */
+    .denoise-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .denoise-controls input[type="text"] {
+      flex: 1 1 320px;
+    }
+    .token-stage {
+      min-height: 92px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: #070b13;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-content: flex-start;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+    }
+    .tok-chip {
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: pre;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .tok-chip.prompt {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.36);
+      color: var(--cyan);
+    }
+    .tok-chip.mask {
+      background: rgba(148, 163, 184, 0.10);
+      border-color: rgba(148, 163, 184, 0.24);
+      color: var(--soft);
+    }
+    .tok-chip.fresh {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.72);
+      color: #d1fae5;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.30);
+      transform: scale(1.04);
+    }
+    .tok-chip.settled {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(148, 163, 184, 0.18);
+      color: var(--text);
+    }
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .scrubber-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+    }
+    .event-log {
+      margin-top: 12px;
+      background: #060a11;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Interactive Join from Native CLI / Google Colab GPU Guide Card */
+    .cli-card {
+      border-color: rgba(56, 189, 248, 0.28);
+      background:
+        linear-gradient(180deg, rgba(56, 189, 248, 0.045) 0%, rgba(14, 20, 32, 0.92) 48%),
+        var(--bg-card);
+    }
+    .cli-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .cli-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cli-tabs {
+      flex-wrap: wrap;
+    }
+    .cli-code-wrap {
+      position: relative;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+    .cli-pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: #dbeafe;
+      white-space: pre;
+    }
+    .cli-copy-toast {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 680;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      opacity: 0;
+      transform: translateY(2px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .cli-copy-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    button.btn.copy-btn.copied {
+      background: var(--green-dim);
+      border-color: rgba(52, 211, 153, 0.60);
+      color: var(--green);
+    }
+    .cli-hint {
+      margin-top: 9px;
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .cli-hint code {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.10);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">100% Pure-Alien Multi-Browser &amp; Hybrid Edge dLLM Swarm · Zero Host Imports</div>
+        <h1>alien-dllm <span class="tag">WASM v128 SIMD + DiLoCo Q8_0+EF21</span></h1>
+        <p>Train Diffusion &amp; Block-Diffusion LLMs (<code>MDLM</code>, <code>BD3-LM</code>, <code>Causal</code>) simultaneously across <strong>Chrome, Safari, Firefox, Mobile Phones &amp; Laptops</strong> (<code>4–64</code> WebWorkers/tab) side-by-side with Native Apple Silicon AMX (<code>blas</code>) &amp; NVIDIA GPU (<code>cuda</code>) nodes — or 100% serverless in-tab.</p>
+      </div>
+      <div class="badges">
+        <span class="badge cyan" id="badgeBrowserSession">This Browser: detecting…</span>
+        <span class="badge ok" id="badgeImports">0 Host Imports (Verifying…)</span>
+        <span class="badge cyan" id="badgeWasmBytes">WASM: loading…</span>
+        <span class="badge purple" id="badgeCoordRam">Coord RAM: O(P) Streaming</span>
+        <span class="badge amber" id="badgeCorpus">Shard: loading…</span>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div><span class="status-dot" id="statusDot"></span><span id="statusText">Bootstrapping zero-import alien_dllm.wasm &amp; 81.9K TinyStories/Shakespeare shard…</span></div>
+      <div style="font-family:var(--mono);font-size:0.77rem;color:var(--muted)" id="archSummaryText">Preset: wasm-swarm (V=512, D=64, L=2, H=4, KV=2, FFN=128, S=32)</div>
+    </div>
+
+    <!-- Live KPI Telemetry Strip -->
+    <section class="kpi-grid">
+      <div class="kpi cyan">
+        <div class="k-label">Outer DiLoCo Round</div>
+        <div class="k-val" id="kpiRound">0 / 12</div>
+        <div class="k-sub" id="kpiQuorumSub">Active Swarm: 0 nodes</div>
+      </div>
+      <div class="kpi green">
+        <div class="k-label">Validation NELBO / PPL</div>
+        <div class="k-val" id="kpiLoss">—</div>
+        <div class="k-sub" id="kpiLossSub">Initial → Current PPL drop</div>
+      </div>
+      <div class="kpi amber">
+        <div class="k-label">Aggregate Swarm Throughput</div>
+        <div class="k-val" id="kpiThroughput">0 tok/s</div>
+        <div class="k-sub" id="kpiTokensSub">0 total tokens trained</div>
+      </div>
+      <div class="kpi purple">
+        <div class="k-label">Q8_0+EF21 Wire Savings</div>
+        <div class="k-val" id="kpiCompression">3.5556×</div>
+        <div class="k-sub" id="kpiWireSub">0.00 MB sent vs 0.00 MB FP32</div>
+      </div>
+      <div class="kpi rose">
+        <div class="k-label">Coordinator O(P) Delta Buffer</div>
+        <div class="k-val" id="kpiCoordMem">417.5 KiB</div>
+        <div class="k-sub" id="kpiCoordSub">Constant RAM (K=4..1000+)</div>
+      </div>
+    </section>
+
+    <!-- Swarm Control Deck -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Swarm Topology, Multi-Browser Room &amp; Wave 2 Optimizer Controls</h2>
+        <div class="seg-pills" id="modePills" role="group" aria-label="Swarm execution mode">
+          <button type="button" class="seg-pill" data-mode="connected">Mode 1: Connected Global / LAN Swarm</button>
+          <button type="button" class="seg-pill active" data-mode="serverless">Mode 2: 100% In-Browser Serverless Swarm</button>
+        </div>
+      </div>
+
+      <div class="coord-conn-bar" id="coordConnBar">
+        <label class="field">
+          Coordinator HTTP/HTTPS Endpoint
+          <input type="text" id="inpCoordUrl" value="https://alien-dllm-swarm.tony-6ab.workers.dev" placeholder="https://alien-dllm-swarm.tony-6ab.workers.dev" />
+        </label>
+        <label class="field">
+          Swarm Room (?room=)
+          <input type="text" id="inpSwarmRoom" value="global" maxlength="32" placeholder="global" />
+        </label>
+        <label class="field">
+          Bearer PSK Token
+          <input type="text" id="inpCoordToken" value="alien-dllm-dev-token" />
+        </label>
+        <button type="button" class="btn" id="btnProbeCoord">Probe /v1/status</button>
+      </div>
+
+      <div class="controls-grid" style="margin-top:11px">
+        <label class="field">
+          WASM WebWorker Nodes (K)
+          <select id="selWorkers">
+            <option value="4">4 Concurrent WebWorkers</option>
+            <option value="8" selected>8 Concurrent WebWorkers</option>
+            <option value="16">16 Concurrent WebWorkers</option>
+            <option value="32">32 Concurrent WebWorkers</option>
+            <option value="64">64 Concurrent WebWorkers</option>
+          </select>
+        </label>
+        <label class="field">
+          dLLM Objective
+          <select id="selObjective">
+            <option value="mdlm" selected>MDLM (Full Bidirectional 1/t)</option>
+            <option value="bd3">BD3-LM (Block-Causal W=8)</option>
+            <option value="causal">Causal (Autoregressive Baseline)</option>
+          </select>
+        </label>
+        <label class="field">
+          Wave 2 Inner Optimizer
+          <select id="selOptim">
+            <option value="normuon" selected>NorMuon + CWD + 1-sqrt WSD</option>
+            <option value="adamw-cwd">AdamW + CWD + 1-sqrt WSD</option>
+            <option value="adamw">Baseline AdamW + Cosine</option>
+          </select>
+        </label>
+        <label class="field">
+          Outer DiLoCo Rounds
+          <select id="selRounds">
+            <option value="8">8 Outer Rounds</option>
+            <option value="12" selected>12 Outer Rounds</option>
+            <option value="20">20 Outer Rounds</option>
+            <option value="32">32 Outer Rounds</option>
+          </select>
+        </label>
+        <label class="field">
+          Inner Steps / Round (H × B)
+          <select id="selInnerSteps">
+            <option value="3">H = 3 × B = 2 (192 tok/node)</option>
+            <option value="4" selected>H = 4 × B = 2 (256 tok/node)</option>
+            <option value="6">H = 6 × B = 2 (384 tok/node)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="toggles-row">
+        <label class="chk"><input type="checkbox" id="chkQkNorm" checked /> Per-Head QK-RMSNorm</label>
+        <label class="chk"><input type="checkbox" id="chkSoftcap" checked /> Logit Softcap (30.0)</label>
+        <label class="chk"><input type="checkbox" id="chkWindow" checked /> Hybrid Sliding-Window (W=16, G=2)</label>
+
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnStartSwarm" disabled>Start Decentralized Swarm</button>
+          <button type="button" class="btn amber" id="btnResetGlobal" disabled title="POST /v1/reset (Mode 1 Global Room) or clear local IndexedDB checkpoint (Mode 2 Serverless)">Reset Global Run</button>
+          <button type="button" class="btn chaos" id="btnChaosKill" disabled>Chaos Kill 25% Nodes</button>
+          <button type="button" class="btn" id="btnStopSwarm" disabled>Stop / Leave Swarm</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Join from Native CLI / Google Colab GPU Guide Card -->
+    <section class="card cli-card" id="cliGuideCard" aria-label="Join from Native CLI or Google Colab GPU">
+      <div class="card-head">
+        <h2 class="card-title">
+          Join from Native CLI / Google Colab GPU
+          <span class="badge amber" id="cliRoomPill">Room: global</span>
+        </h2>
+        <div class="cli-actions">
+          <span class="cli-copy-toast" id="cliCopyToast" role="status" aria-live="polite">Copied!</span>
+          <button type="button" class="btn primary copy-btn" id="btnCopyCliCmd">Copy Command</button>
+        </div>
+      </div>
+      <div class="cli-toolbar">
+        <div class="seg-pills cli-tabs" id="cliTabPills" role="tablist" aria-label="CLI target environment">
+          <button type="button" class="seg-pill active" role="tab" aria-selected="true" data-cli-tab="macos-amx">macOS Apple Silicon (AMX BLAS)</button>
+          <button type="button" class="seg-pill" role="tab" aria-selected="false" data-cli-tab="colab-cuda">Linux / Google Colab NVIDIA GPU (CUDA)</button>
+          <button type="button" class="seg-pill" role="tab" aria-selected="false" data-cli-tab="node-status">Node.js Headless WASM CLI / Status Probe</button>
+        </div>
+        <span class="badge cyan" id="cliArchSyncBadge">Synced: MDLM · normuon · H=4 · Q8_0+EF21</span>
+      </div>
+      <div class="cli-code-wrap">
+        <pre class="cli-pre"><code id="cliCommandText">Generating live CLI command…</code></pre>
+      </div>
+      <div class="cli-hint" id="cliGuideHint"></div>
+    </section>
+
+    <!-- Chart + Live Heterogeneous Node Grid -->
+    <div class="two-col">
+      <section class="card" style="margin-top:0">
+        <div class="card-head">
+          <h2 class="card-title">Live NELBO Loss Convergence &amp; Fault-Tolerance Curve</h2>
+          <span class="badge cyan" id="chartLegendBadge">Cyan: Val NELBO · Green: Swarm Inner Loss</span>
+        </div>
+        <canvas id="lossCanvas" width="640" height="260"></canvas>
+        <div class="event-log" id="eventLog">[boot] Initializing Pure-Alien WASM decentralized swarm dashboard…</div>
+      </section>
+
+      <section class="card" style="margin-top:0">
+        <div class="card-head">
+          <h2 class="card-title">Live Heterogeneous Node Grid (Multi-Browser WASM + Native GPU/AMX)</h2>
+          <span class="badge ok" id="nodeCountBadge">0 Browsers · 0 Active</span>
+        </div>
+        <div class="node-legend">
+          <span class="legend-pill"><span class="legend-dot local"></span>THIS BROWSER (WASM v128)</span>
+          <span class="legend-pill"><span class="legend-dot peer"></span>PEER BROWSER (Safari / Chrome / Firefox / Mobile)</span>
+          <span class="legend-pill"><span class="legend-dot native"></span>NATIVE (AMX / CUDA GPU)</span>
+        </div>
+        <div class="node-grid" id="nodeGrid"></div>
+      </section>
+    </div>
+
+    <!-- Step-by-Step Parallel [MASK] Unmasking Visualizer -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Live Step-by-Step Parallel <code>[MASK]</code> Unmasking Visualizer</h2>
+        <span class="badge purple" id="denoiseMetaBadge">Confidence-Guided Non-Autoregressive Crystallization</span>
+      </div>
+      <div class="denoise-controls">
+        <input type="text" id="inpDenoisePrompt" value="Once upon a time, there" aria-label="Denoising prompt" />
+        <select id="selPresetPrompt" aria-label="Preset prompts">
+          <option value="Once upon a time, there">Story: "Once upon a time, there"</option>
+          <option value="Benny wanted to show">Story: "Benny wanted to show"</option>
+          <option value="Lily loved to play">Story: "Lily loved to play"</option>
+          <option value="In a big green">Story: "In a big green"</option>
+        </select>
+        <button type="button" class="btn amber" id="btnRunDenoise" disabled>Run Parallel [MASK] Denoise</button>
+      </div>
+      <div class="token-stage" id="tokenStage"></div>
+      <div class="scrubber-row">
+        <span id="denoiseStepLabel">Step 0 / 0</span>
+        <input type="range" id="rngDenoiseStep" min="0" max="0" value="0" disabled />
+        <span id="denoiseMasksLeft">0 [MASK] remaining</span>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
